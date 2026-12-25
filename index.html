@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#080c18" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <title>影刃对决 · 双人手机远程格斗</title>
+  </head>
+  <body>
+    <div id="app">
+      <!-- Global Toast / Server Status -->
+      <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+      <!-- Portrait Orientation Hint -->
+      <div id="rotate-hint" class="rotate-hint hidden">
+        <span>📱 建议横屏握持，双手操作更顺手</span>
+        <button id="btn-fullscreen-hint" class="mini-btn" type="button">全屏横屏</button>
+      </div>
+
+      <!-- ==================== SCREEN 1: LOBBY ==================== -->
+      <section id="screen-lobby" class="screen">
+        <div class="lobby-card">
+          <div class="brand">
+            <div class="brand-badge">2P 手机远程联机</div>
+            <h1>影刃对决</h1>
+            <p class="subtitle">极简上手 · 点链接即打</p>
+          </div>
+
+          <div id="conn-pill" class="conn-pill connecting">
+            <span class="dot"></span>
+            <span id="conn-text">正在连接服务器…</span>
+          </div>
+
+          <button id="btn-create-room" class="btn-primary btn-lg" type="button" disabled>
+            创建对战房间
+          </button>
+
+          <div class="divider"><span>或输入好友房间号</span></div>
+
+          <div class="join-row">
+            <input
+              id="room-code-input"
+              type="text"
+              inputmode="numeric"
+              pattern="[0-9]*"
+              maxlength="5"
+              placeholder="4位房号"
+              autocomplete="off"
+            />
+            <button id="btn-join-room" class="btn-secondary" type="button" disabled>
+              加入房间
+            </button>
+          </div>
+
+          <p class="lobby-tip">
+            创建房间后复制邀请链接发给微信/QQ好友，对方点开直接进房开打
+          </p>
+        </div>
+      </section>
+
+      <!-- ==================== SCREEN 2: ROOM ==================== -->
+      <section id="screen-room" class="screen hidden">
+        <div class="room-shell">
+          <header class="room-header">
+            <div class="room-code-group">
+              <span class="label">房间号</span>
+              <strong id="room-code-display">----</strong>
+            </div>
+            <div class="room-actions">
+              <button id="btn-copy-link" class="btn-accent" type="button">
+                🔗 复制邀请链接
+              </button>
+              <button id="btn-leave-room" class="btn-ghost" type="button">退出</button>
+            </div>
+          </header>
+
+          <div class="room-body">
+            <!-- Player slots -->
+            <div class="players-row">
+              <div id="slot-card-0" class="player-card">
+                <div class="player-tag">P1</div>
+                <div class="player-name" id="slot-name-0">等待加入…</div>
+                <div class="player-char" id="slot-char-0">—</div>
+                <div class="player-status" id="slot-status-0">空位</div>
+              </div>
+              <div class="vs-badge">VS</div>
+              <div id="slot-card-1" class="player-card">
+                <div class="player-tag">P2</div>
+                <div class="player-name" id="slot-name-1">等待好友点击链接…</div>
+                <div class="player-char" id="slot-char-1">—</div>
+                <div class="player-status" id="slot-status-1">空位</div>
+              </div>
+            </div>
+
+            <!-- Character picker -->
+            <div class="char-picker">
+              <button
+                class="char-card"
+                data-char="qingying"
+                id="pick-qingying"
+                type="button"
+              >
+                <div class="char-swatch qingying"></div>
+                <div class="char-info">
+                  <div class="char-title">青影 <small>疾风忍影</small></div>
+                  <div class="char-desc">技：疾风瞬斩 ｜ 大：风雷螺旋冲击</div>
+                </div>
+              </button>
+
+              <button
+                class="char-card"
+                data-char="jinxuan"
+                id="pick-jinxuan"
+                type="button"
+              >
+                <div class="char-swatch jinxuan"></div>
+                <div class="char-info">
+                  <div class="char-title">金玄 <small>雷法异人</small></div>
+                  <div class="char-desc">技：掌心雷光波 ｜ 大：天罡落雷爆发</div>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <footer class="room-footer">
+            <span id="room-hint" class="room-hint">复制链接发给好友，双方准备后立即开打</span>
+            <button id="btn-ready" class="btn-primary" type="button">准备开打</button>
+          </footer>
+        </div>
+      </section>
+
+      <!-- ==================== SCREEN 3: BATTLE ==================== -->
+      <section id="screen-battle" class="screen battle-screen hidden">
+        <canvas id="game-canvas"></canvas>
+
+        <!-- Top Battle HUD -->
+        <div class="hud">
+          <!-- P1 Bar -->
+          <div class="hud-side left" id="hud-p0">
+            <div class="hud-meta">
+              <span class="hud-name" id="hud-name-0">青影</span>
+              <span class="win-dots" id="hud-wins-0">
+                <i class="win-dot"></i><i class="win-dot"></i>
+              </span>
+            </div>
+            <div class="hp-track">
+              <div class="hp-trail" id="hud-hp-trail-0"></div>
+              <div class="hp-fill" id="hud-hp-0"></div>
+            </div>
+            <div class="energy-track">
+              <div class="energy-fill" id="hud-en-0"></div>
+              <span class="energy-label" id="hud-en-text-0">0%</span>
+            </div>
+          </div>
+
+          <!-- Center Clock & Meta -->
+          <div class="hud-center">
+            <div class="round-label" id="hud-round">第 1 局</div>
+            <div class="timer-box" id="hud-timer">60</div>
+            <div class="hud-tools">
+              <span class="ping-badge" id="hud-ping">--ms</span>
+              <button id="btn-mute" class="icon-btn" type="button" title="音效开关">🔊</button>
+              <button id="btn-fullscreen" class="icon-btn" type="button" title="全屏">⛶</button>
+            </div>
+          </div>
+
+          <!-- P2 Bar -->
+          <div class="hud-side right" id="hud-p1">
+            <div class="hud-meta">
+              <span class="win-dots" id="hud-wins-1">
+                <i class="win-dot"></i><i class="win-dot"></i>
+              </span>
+              <span class="hud-name" id="hud-name-1">金玄</span>
+            </div>
+            <div class="hp-track">
+              <div class="hp-trail" id="hud-hp-trail-1"></div>
+              <div class="hp-fill" id="hud-hp-1"></div>
+            </div>
+            <div class="energy-track">
+              <div class="energy-fill" id="hud-en-1"></div>
+              <span class="energy-label" id="hud-en-text-1">0%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dramatic Center Banner -->
+        <div id="battle-banner" class="battle-banner hidden"></div>
+
+        <!-- Opponent Reconnecting Badge -->
+        <div id="opponent-banner" class="opponent-banner hidden">
+          对手信号波动，正在等待重连…
+        </div>
+
+        <!-- Touch Controls Overlay -->
+        <div id="controls-layer" class="controls-layer">
+          <!-- Left Hand: Slide-friendly Left / Right Pad -->
+          <div id="dpad-zone" class="dpad-zone">
+            <div id="btn-left" class="touch-dir" data-dir="left">◀</div>
+            <div id="btn-right" class="touch-dir" data-dir="right">▶</div>
+          </div>
+
+          <!-- Right Hand: Ergonomic Arc Buttons -->
+          <div class="action-pad">
+            <button id="btn-ult" class="act-btn act-ult" data-bit="128" type="button">
+              <span class="act-main">大</span>
+              <span class="act-sub" id="ult-sub">0%</span>
+            </button>
+            <button id="btn-dodge" class="act-btn act-dodge" data-bit="32" type="button">
+              <span class="act-main">闪</span>
+              <span class="cd-mask" id="cd-dodge"></span>
+            </button>
+            <button id="btn-skill" class="act-btn act-skill" data-bit="64" type="button">
+              <span class="act-main">技</span>
+              <span class="cd-mask" id="cd-skill"></span>
+            </button>
+            <button id="btn-jump" class="act-btn act-jump" data-bit="4" type="button">
+              <span class="act-main">跳</span>
+            </button>
+            <button id="btn-block" class="act-btn act-block" data-bit="16" type="button">
+              <span class="act-main">防</span>
+            </button>
+            <button id="btn-attack" class="act-btn act-attack" data-bit="8" type="button">
+              <span class="act-main">攻</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Result Modal -->
+        <div id="overlay-result" class="result-overlay hidden">
+          <div class="result-card">
+            <div id="result-title" class="result-title">胜利！</div>
+            <div id="result-score" class="result-score">2 : 0</div>
+            <div id="result-sub" class="result-sub">三局两胜</div>
+
+            <div class="result-chars">
+              <button class="mini-char" data-result-char="qingying" type="button">选青影</button>
+              <button class="mini-char" data-result-char="jinxuan" type="button">选金玄</button>
+            </div>
+
+            <div class="result-actions">
+              <button id="btn-rematch" class="btn-primary" type="button">再来一局</button>
+              <button id="btn-result-leave" class="btn-ghost" type="button">返回大厅</button>
+            </div>
+            <div id="rematch-hint" class="rematch-hint"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <script type="module" src="/src/client/main.ts"></script>
+  </body>
+</html>
